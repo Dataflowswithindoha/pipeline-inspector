@@ -1,4 +1,4 @@
-# SQL Reliability Engineering — Milestones 1.1–1.2
+# SQL Reliability Engineering — M1.4 starter (M1.3 reference)
 A small, deterministic reference workload for silent data failure detection in
 e-commerce order-to-cash pipelines. This is a starter and not a production gate.
 
@@ -8,11 +8,13 @@ Python 3.10+; use a fresh terminal inside the extracted project:
 python -m pip install -r requirements.txt
 python run.py
 python test_validation.py
+python test_reconciliation.py
 ```
 Dependency-free fallback for exploring the portable starter SQL:
 ```sh
 python run.py --engine sqlite
 python test_validation.py --engine sqlite
+python test_reconciliation.py --engine sqlite
 ```
 The runner always uses a new in-memory database. It creates the tables, loads
 the fixture, builds diagnostic views, checks independently written expected
@@ -132,3 +134,25 @@ Next (M1.3): reconcile accepted staging records against independent source
 controls, account for absent and unexpected keys, quantify residual
 discrepancies, and produce an explicit publish-readiness report.
 
+
+## Included M1.3 reference / M1.4 handoff
+
+This separate starter does not incorporate your local M1.3 changes.
+- sql/05_reconciliation.sql: accepted-stage reconciliation, per-order flags,
+  source-controlled and unexpected aggregates, and diagnostics for readiness.
+- test_reconciliation.py: 10 tests covering the original fixture, clean and
+  empty paths, missing/unexpected keys, count mismatch, offsetting discrepancies,
+  join fan-out, safe retry, orphan, determinism and no publishing.
+- .github/workflows/ci.yml: proposed read-only GitHub Actions matrix for both engines.
+  No hosted run or branch protection has been configured or verified.
+- milestone_1_3_requirements_and_ci.md: original specification.
+- milestone_1_4_requirements.md: incremental processing/recovery specification,
+  sequential scenario, 18 independent test requirements, CI extension and review.
+
+Known fixture: three orders match, one missing, two mismatched, none unexpected;
+net collected delta = -9000 cents; readiness BLOCKED. Both existing and added
+test suites pass on SQLite; DuckDB is not installed in this environment and
+execution on it is unverified. SQL is a correctness reference, not optimized
+for large input. Matching aggregate metrics alone do not prove child identity
+or business completeness absent trustworthy controls. M1.4 code is not yet
+implemented; the requirements describe the next milestone.

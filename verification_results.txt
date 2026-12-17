@@ -36,6 +36,21 @@ test_original_fixture (__main__.ValidationTests.test_original_fixture) ... ok
 test_retries_tie_break_and_invalid_retry (__main__.ValidationTests.test_retries_tie_break_and_invalid_retry) ... ok
 
 ----------------------------------------------------------------------
-Ran 6 tests in 0.404s
+Ran 6 tests in 0.484s
+
+OK
+test_clean_and_publication_unchanged (__main__.ReconciliationTests.test_clean_and_publication_unchanged) ... ok
+test_count_difference_even_when_amount_matches (__main__.ReconciliationTests.test_count_difference_even_when_amount_matches) ... ok
+test_empty_and_missing_controls (__main__.ReconciliationTests.test_empty_and_missing_controls) ... ok
+test_fanout (__main__.ReconciliationTests.test_fanout) ... ok
+test_missing_and_unexpected_keys (__main__.ReconciliationTests.test_missing_and_unexpected_keys) ... ok
+test_offsetting_order_errors (__main__.ReconciliationTests.test_offsetting_order_errors) ... ok
+test_original_fixture (__main__.ReconciliationTests.test_original_fixture) ... ok
+test_orphan_blocks_otherwise_matched_orders (__main__.ReconciliationTests.test_orphan_blocks_otherwise_matched_orders) ... ok
+test_repeat_queries_deterministic (__main__.ReconciliationTests.test_repeat_queries_deterministic) ... ok
+test_safe_retry_does_not_block (__main__.ReconciliationTests.test_safe_retry_does_not_block) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 6.065s
 
 OK
