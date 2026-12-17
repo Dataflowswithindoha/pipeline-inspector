@@ -1,0 +1,3 @@
+8 orders fault=0 rep=1: views=3.1758s materialized=0.0101s PASS
+8 orders fault=0.5 rep=1: views=1.6937s materialized=0.0040s PASS
+Saved benchmarks/release_smoke_sqlite (4 measured trials)

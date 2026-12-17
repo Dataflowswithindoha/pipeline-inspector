@@ -1,0 +1,2 @@
+3 | 0 | 216 | SCAN order_reconciliation
+25 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY

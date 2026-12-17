@@ -1,0 +1,24 @@
+test_batch_id_collision_and_sequence_cas (__main__.IngestionTests.test_batch_id_collision_and_sequence_cas) ... ok
+test_blocked_replay_repair_and_restore (__main__.IngestionTests.test_blocked_replay_repair_and_restore) ... ok
+test_cli_exit_codes (__main__.IngestionTests.test_cli_exit_codes) ... ok
+test_control_omission_blocks (__main__.IngestionTests.test_control_omission_blocks) ... ok
+test_exact_retry_ingestion_occurrence (__main__.IngestionTests.test_exact_retry_ingestion_occurrence) ... ok
+test_external_mutation_is_detected (__main__.IngestionTests.test_external_mutation_is_detected) ... ok
+test_full_replacement_and_late_payment (__main__.IngestionTests.test_full_replacement_and_late_payment) ... ok
+test_initial_run_and_duplicate_ack (__main__.IngestionTests.test_initial_run_and_duplicate_ack) ... ok
+test_invalid_timestamp_and_duplicate_ingest_key (__main__.IngestionTests.test_invalid_timestamp_and_duplicate_ingest_key) ... ok
+test_missing_first_full_and_unknown_column (__main__.IngestionTests.test_missing_first_full_and_unknown_column) ... ok
+test_no_overwrite_or_implicit_creation (__main__.IngestionTests.test_no_overwrite_or_implicit_creation) ... ok
+test_package_sql_mirror (__main__.IngestionTests.test_package_sql_mirror) ... ok
+test_parent_delete_cascades (__main__.IngestionTests.test_parent_delete_cascades) ... ok
+test_process_crash_before_ingestion_commit (__main__.IngestionTests.test_process_crash_before_ingestion_commit) ... ok
+test_replay_attempt_can_still_be_blocked (__main__.IngestionTests.test_replay_attempt_can_still_be_blocked) ... ok
+test_replay_must_reference_current_quarantine_and_touch_key (__main__.IngestionTests.test_replay_must_reference_current_quarantine_and_touch_key) ... ok
+test_rollback_after_capture_and_before_commit (__main__.IngestionTests.test_rollback_after_capture_and_before_commit) ... ok
+test_schema_error_is_not_quarantine_or_commit (__main__.IngestionTests.test_schema_error_is_not_quarantine_or_commit) ... ok
+test_unknown_delete_rolls_back_earlier_writes (__main__.IngestionTests.test_unknown_delete_rolls_back_earlier_writes) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 29.567s
+
+OK

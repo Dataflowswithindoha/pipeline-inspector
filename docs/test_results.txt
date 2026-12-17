@@ -1,0 +1,10 @@
+test_clean_control_and_full_fault_workload (__main__.BenchmarkTests.test_clean_control_and_full_fault_workload) ... ok
+test_clean_sql_control (__main__.BenchmarkTests.test_clean_sql_control) ... ok
+test_failed_correctness_cannot_pass (__main__.BenchmarkTests.test_failed_correctness_cannot_pass) ... ok
+test_generator_reproducible_and_all_records_accounted (__main__.BenchmarkTests.test_generator_reproducible_and_all_records_accounted) ... ok
+test_sql_strategies_have_identical_correct_outputs (__main__.BenchmarkTests.test_sql_strategies_have_identical_correct_outputs) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.185s
+
+OK

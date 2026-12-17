@@ -1,0 +1,59 @@
+{
+  "batch_id": "initial",
+  "sequence": 1,
+  "expected_previous_sequence": 0,
+  "mode": "FULL",
+  "upserts": {
+    "customers": [
+      {
+        "ingest_id": 1,
+        "customer_id": 10,
+        "customer_name": "Synthetic",
+        "ingested_at": "2026-01-01 10:00:00"
+      }
+    ],
+    "orders": [
+      {
+        "ingest_id": 1,
+        "order_id": 100,
+        "customer_id": 10,
+        "order_status": "PAID",
+        "currency": "USD",
+        "ordered_at": "2026-01-01 10:00:00",
+        "ingested_at": "2026-01-01 10:00:00"
+      }
+    ],
+    "order_items": [
+      {
+        "ingest_id": 1,
+        "line_id": 501,
+        "order_id": 100,
+        "quantity": 1,
+        "unit_price_cents": 10000,
+        "ingested_at": "2026-01-01 10:00:00"
+      }
+    ],
+    "payments": [
+      {
+        "ingest_id": 1,
+        "payment_id": 701,
+        "order_id": 100,
+        "amount_cents": 10000,
+        "ingested_at": "2026-01-01 10:00:00"
+      }
+    ],
+    "refunds": []
+  },
+  "deletes": {},
+  "controls": [
+    {
+      "order_id": 100,
+      "expected_item_count": 1,
+      "expected_gross_cents": 10000,
+      "expected_payment_count": 1,
+      "expected_paid_cents": 10000,
+      "expected_refund_count": 0,
+      "expected_refunded_cents": 0
+    }
+  ]
+}

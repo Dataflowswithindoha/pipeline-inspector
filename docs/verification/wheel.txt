@@ -1,0 +1,19 @@
+Processing ./.
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: pipeline-inspector
+  Building wheel for pipeline-inspector (pyproject.toml): started
+  Building wheel for pipeline-inspector (pyproject.toml): finished with status 'done'
+  Created wheel for pipeline-inspector: filename=pipeline_inspector-0.1.0rc1-py3-none-any.whl size=31278 sha256=51428478a1fdb535b02b60fe86d3eaf95fcd9e19fd23080532bbf3a4a7192483
+  Stored in directory: /workspace/scratch/9a1532de8e3b/pipeline-inspector-v0.1.0-rc.1/pip-ephem-wheel-cache-m2l950wg/wheels/41/f6/20/93aadf30d8bc6a5f04edcebc97f9156d22d9cf8e40d2a4b206
+Successfully built pipeline-inspector
+Processing ./dist/pipeline_inspector-0.1.0rc1-py3-none-any.whl
+Installing collected packages: pipeline-inspector
+  Attempting uninstall: pipeline-inspector
+    Found existing installation: pipeline-inspector 0.1.0rc1
+    Uninstalling pipeline-inspector-0.1.0rc1:
+      Successfully uninstalled pipeline-inspector-0.1.0rc1
+Successfully installed pipeline-inspector-0.1.0rc1
+
+[notice] A new release of pip is available: 26.3 -> 26.3.1
+[notice] To update, run: /workspace/scratch/9a1532de8e3b/pipeline-inspector-v0.1.0-rc.1/../m17_venv/bin/python -m pip install --upgrade pip

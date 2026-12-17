@@ -1,0 +1,153 @@
+0.1.0rc1
+{
+  "initialized": "demo.sqlite",
+  "engine": "sqlite"
+}
+{
+  "batch": {
+    "batch_id": "initial",
+    "snapshot_seq": 1,
+    "readiness": "READY",
+    "input_digest": "0fd046b109498f5cedeae8b3d9300b6f30de9f1438fc9c4921df4997829dd216",
+    "duplicate": false
+  },
+  "published_version": 1
+}
+{
+  "batch_id": "source-002",
+  "snapshot_seq": 2,
+  "readiness": "BLOCKED",
+  "input_digest": "ec235e1776b2573ced33eadff67dbf3bab5a333894611d3d81736c4da2753516",
+  "duplicate": false
+}
+{
+  "active_version": 1,
+  "metrics": [
+    {
+      "order_id": 100,
+      "customer_id": 10,
+      "currency": "USD",
+      "gross_cents": 10000,
+      "paid_cents": 10000,
+      "refunded_cents": 0
+    }
+  ]
+}
+{
+  "active_version": 1,
+  "latest_batch": {
+    "batch_id": "source-002",
+    "snapshot_seq": 2,
+    "mode": "INCREMENTAL",
+    "readiness": "BLOCKED",
+    "input_digest": "ec235e1776b2573ced33eadff67dbf3bab5a333894611d3d81736c4da2753516",
+    "applied_at": "2026-12-17T12:55:53.863423+00:00"
+  },
+  "summary": {
+    "accepted_gross_cents": 0,
+    "accepted_items": 0,
+    "accepted_net_collected_cents": 10000,
+    "accepted_order_count": 1,
+    "accepted_paid_cents": 10000,
+    "accepted_payments": 1,
+    "accepted_records": 3,
+    "accepted_refunded_cents": 0,
+    "accepted_refunds": 0,
+    "accountability_issue_count": 0,
+    "expected_gross_cents": 10000,
+    "expected_items": 1,
+    "expected_net_collected_cents": 10000,
+    "expected_order_count": 1,
+    "expected_paid_cents": 10000,
+    "expected_payments": 1,
+    "expected_refunded_cents": 0,
+    "expected_refunds": 0,
+    "gross_absolute_delta_controlled_cents": 10000,
+    "gross_delta_cents": -10000,
+    "item_count_delta": -1,
+    "matched_orders": 0,
+    "mismatched_orders": 1,
+    "missing_orders": 0,
+    "net_absolute_delta_controlled_cents": 0,
+    "net_collected_delta_cents": 0,
+    "paid_absolute_delta_controlled_cents": 0,
+    "paid_delta_cents": 0,
+    "payment_count_delta": 0,
+    "quarantined_records": 1,
+    "raw_records": 4,
+    "readiness": "BLOCKED",
+    "refund_absolute_delta_controlled_cents": 0,
+    "refund_count_delta": 0,
+    "refunded_delta_cents": 0,
+    "suppressed_records": 0,
+    "unexpected_gross_cents": 0,
+    "unexpected_orders": 0,
+    "unexpected_paid_cents": 0,
+    "unexpected_refunded_cents": 0
+  },
+  "blocking_reasons": [
+    "ORDER_MISMATCHES",
+    "QUARANTINED_RECORDS"
+  ]
+}
+{
+  "records": [
+    {
+      "snapshot_seq": 2,
+      "entity": "order_items",
+      "ingest_id": 1,
+      "business_id": 501,
+      "captured_at": "2026-12-17T12:55:53.782919+00:00"
+    }
+  ],
+  "findings": [
+    {
+      "snapshot_seq": 2,
+      "entity": "order_items",
+      "ingest_id": 1,
+      "rule_code": "INVALID_UNIT_PRICE"
+    }
+  ]
+}
+{
+  "request_id": "repair-1"
+}
+{
+  "batch": {
+    "batch_id": "source-003",
+    "snapshot_seq": 3,
+    "readiness": "READY",
+    "input_digest": "68fb08b2cce2bbbbeac310f72367d4ac8f7de0270f6580dab0cc191b30672cc2",
+    "duplicate": false
+  },
+  "published_version": 2
+}
+{
+  "active_version": 2,
+  "metrics": [
+    {
+      "order_id": 100,
+      "customer_id": 10,
+      "currency": "USD",
+      "gross_cents": 11000,
+      "paid_cents": 11000,
+      "refunded_cents": 0
+    }
+  ]
+}
+{
+  "published_version": 3
+}
+{
+  "active_version": 3,
+  "metrics": [
+    {
+      "order_id": 100,
+      "customer_id": 10,
+      "currency": "USD",
+      "gross_cents": 10000,
+      "paid_cents": 10000,
+      "refunded_cents": 0
+    }
+  ]
+}

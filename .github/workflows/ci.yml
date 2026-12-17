@@ -1,4 +1,4 @@
-name: SQL reliability CI
+name: Pipeline Inspector CI
 'on':
   push:
     branches: [main]
@@ -12,20 +12,40 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [duckdb, sqlite]
+        engine: [sqlite, duckdb]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install pinned DuckDB
+      - name: Build package wheel
+        run: python -m pip wheel --no-deps -w dist .
+      - name: Install wheel
+        run: python -m pip install --no-deps dist/*.whl
+      - name: Install optional DuckDB engine
         if: matrix.engine == 'duckdb'
         run: python -m pip install -r requirements.txt
-      - name: Smoke checks
-        run: python run.py --engine ${{ matrix.engine }}
-      - name: Record validation
-        run: python test_validation.py --engine ${{ matrix.engine }}
-      - name: Reconciliation
-        run: python test_reconciliation.py --engine ${{ matrix.engine }}
-      - name: File-backed transactional publication
-        run: python test_publication.py --engine ${{ matrix.engine }}
+      - name: Verify installed CLI outside checkout
+        working-directory: ${{ runner.temp }}
+        run: pipeline-inspector --version && pipeline-inspector --help
+      - name: Run deterministic fixture and regression suites
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p ci_results
+          {
+            python run.py --engine "${{ matrix.engine }}" &&
+            python -m tests.test_validation --engine "${{ matrix.engine }}" &&
+            python -m tests.test_reconciliation --engine "${{ matrix.engine }}" &&
+            python -m tests.test_publication --engine "${{ matrix.engine }}" &&
+            python -m tests.test_benchmark --engine "${{ matrix.engine }}" &&
+            python -m tests.test_ingestion --engine "${{ matrix.engine }}"
+          } 2>&1 | tee "ci_results/tests-${{ matrix.engine }}.txt"
+      - name: Retain test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-inspector-ci-${{ matrix.engine }}
+          path: |
+            dist/*.whl
+            ci_results/*.txt

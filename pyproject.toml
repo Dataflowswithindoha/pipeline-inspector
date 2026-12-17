@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pipeline-inspector"
+version = "0.1.0rc1"
+description = "SQL-first order-to-cash data reliability and transactional publication"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{name = "Indoha Clovis"}]
+dependencies = []
+
+[project.optional-dependencies]
+duckdb = ["duckdb==1.4.3"]
+
+[project.scripts]
+pipeline-inspector = "pipeline_inspector.cli:main"
+
+[project.urls]
+Repository = "https://github.com/Dataflowswithindoha/pipeline-inspector"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pipeline_inspector = ["sql/*.sql"]

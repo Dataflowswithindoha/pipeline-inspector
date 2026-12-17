@@ -9,3 +9,10 @@ __pycache__/
 .env
 benchmark_results/
 ci_results/
+
+build/
+dist/
+*.egg-info/
+*.db
+*.db-wal
+*.db-shm

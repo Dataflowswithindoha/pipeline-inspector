@@ -1,0 +1,40 @@
+{
+  "batch_id": "source-003",
+  "sequence": 3,
+  "expected_previous_sequence": 2,
+  "mode": "INCREMENTAL",
+  "upserts": {
+    "order_items": [
+      {
+        "ingest_id": 1,
+        "line_id": 501,
+        "order_id": 100,
+        "quantity": 1,
+        "unit_price_cents": 11000,
+        "ingested_at": "2026-01-01 10:00:00"
+      }
+    ],
+    "payments": [
+      {
+        "ingest_id": 1,
+        "payment_id": 701,
+        "order_id": 100,
+        "amount_cents": 11000,
+        "ingested_at": "2026-01-01 10:00:00"
+      }
+    ]
+  },
+  "deletes": {},
+  "controls": [
+    {
+      "order_id": 100,
+      "expected_item_count": 1,
+      "expected_gross_cents": 11000,
+      "expected_payment_count": 1,
+      "expected_paid_cents": 11000,
+      "expected_refund_count": 0,
+      "expected_refunded_cents": 0
+    }
+  ],
+  "replay_request_id": "repair-1"
+}

@@ -1,0 +1,26 @@
+{
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "machine": "x86_64",
+  "cpu_logical_count": 9,
+  "engine": "sqlite",
+  "engine_version": "3.55.0",
+  "threads": 1,
+  "seed": 20261217,
+  "warmups_per_pair": 0,
+  "repetitions": 3,
+  "orders": [
+    20,
+    100
+  ],
+  "fault_rates": [
+    0.0,
+    0.25
+  ],
+  "retry_rate_clean_orders": 0.1,
+  "source_sql_label": "bundled reconstructed reference",
+  "timing_scope": "view/table construction plus fetching four result sets; correctness comparison and EXPLAIN excluded; load reported separately",
+  "rss_scope": "whole worker process high-water before/through processing, includes generated fixtures and load",
+  "sql_sha256": "b31ae5e0b8b0ac9fa1e700597f1942f8f2349fd4fe967de02fcc8bf8594dfe25",
+  "completed": true
+}
