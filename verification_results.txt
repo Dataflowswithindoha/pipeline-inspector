@@ -1,0 +1,41 @@
+Python 3.12.16
+SQLite 3.55.0
+Engine: sqlite
+All fixture, diagnostic, and reconciliation assertions passed.
+
+Findings (entity, business ID, rule, occurrences):
+('order_items', 503, 'NULL_PRICE', 1)
+('order_items', 507, 'NONPOSITIVE_QUANTITY', 1)
+('order_items', 507, 'ORPHAN_ORDER', 1)
+('orders', 1001, 'REPEATED_ORDER_ID', 2)
+('orders', 1002, 'REPEATED_ORDER_ID', 2)
+('payments', 704, 'REPEATED_PAYMENT_ID', 2)
+('payments', 707, 'ORPHAN_ORDER', 1)
+('refunds', 902, 'REFUND_EXCEEDS_PAYMENT', 1)
+('refunds', 903, 'ORPHAN_PAYMENT', 1)
+
+Reconciliation (order ID, raw order count, gross delta cents, payment delta cents, refund delta cents, state):
+(1001, 2, 0, 0, 0, 'INVESTIGATE')
+(1002, 2, None, 0, 0, 'INVESTIGATE')
+(1003, 1, 0, 3000, 0, 'INVESTIGATE')
+(1004, 1, 0, 0, 4000, 'INVESTIGATE')
+(1005, 1, 0, -2000, 0, 'INVESTIGATE')
+(1006, 1, 0, 0, 0, 'MATCH')
+
+Accountability (entity, raw, accepted, suppressed, quarantined):
+('customers', 2, 2, 0, 0)
+('order_items', 8, 6, 0, 2)
+('orders', 8, 5, 1, 2)
+('payments', 8, 5, 1, 2)
+('refunds', 3, 1, 0, 2)
+test_conflict_propagates_through_relationships (__main__.ValidationTests.test_conflict_propagates_through_relationships) ... ok
+test_cumulative_refunds_and_duplicate_refund (__main__.ValidationTests.test_cumulative_refunds_and_duplicate_refund) ... ok
+test_empty_input (__main__.ValidationTests.test_empty_input) ... ok
+test_nulls_zero_free_item_and_invalid_fields (__main__.ValidationTests.test_nulls_zero_free_item_and_invalid_fields) ... ok
+test_original_fixture (__main__.ValidationTests.test_original_fixture) ... ok
+test_retries_tie_break_and_invalid_retry (__main__.ValidationTests.test_retries_tie_break_and_invalid_retry) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.404s
+
+OK
