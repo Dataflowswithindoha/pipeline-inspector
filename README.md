@@ -1,179 +1,166 @@
-# SQL Reliability Engineering — M1.4 starter (M1.3 reference)
-A small, deterministic reference workload for silent data failure detection in
-e-commerce order-to-cash pipelines. This is a starter and not a production gate.
+# SQL Reliability Engineering — Milestone 1.6
+## Performance optimization and benchmarking add-on
 
-## Run
-Python 3.10+; use a fresh terminal inside the extracted project:
+This is a standalone benchmark add-on for the Phase 1 project. It includes
+reconstructed M1.1–1.3 schema/decision/reconciliation SQL, an independently
+specified deterministic workload and two equivalent execution strategies.
+Previous workspace source files were removed by automated maintenance; the
+bundled SQL is a reconstruction of the earlier conversation's interfaces, not
+a byte-for-byte recovered M1.5 archive. It does not replace your local project.
+Benchmark your actual saved source using `--sql-dir` as shown below.
+
+## Quick start
+
+Extract the archive and open a terminal in the extracted directory.
+
 ```sh
 python -m pip install -r requirements.txt
-python run.py
-python test_validation.py
-python test_reconciliation.py
+python test_benchmark.py
+python benchmark.py --engine duckdb --orders 20 100 --fault-rates 0 0.25 --repetitions 3 --warmups 0 --plans --out duckdb_smoke
 ```
-Dependency-free fallback for exploring the portable starter SQL:
+
+DuckDB 1.4.3 is the intended analytical engine; it was not available in the
+creation environment. To reproduce the locally verified smoke benchmark using
+only the Python standard library:
+
 ```sh
-python run.py --engine sqlite
-python test_validation.py --engine sqlite
-python test_reconciliation.py --engine sqlite
+python test_benchmark.py --engine sqlite
+python benchmark.py --engine sqlite --orders 20 100 --fault-rates 0 0.25 --retry-rate 0.1 --seed 20261217 --repetitions 3 --warmups 0 --plans --out sqlite_smoke
 ```
-The runner always uses a new in-memory database. It creates the tables, loads
-the fixture, builds diagnostic views, checks independently written expected
-results, then prints findings and discrepancies. DuckDB is the intended
-analytical engine; the SQLite fallback was tested in the creation environment.
-DuckDB execution remains unverified because its package download timed out.
 
-## Project layout
-- sql/01_schema.sql: raw landing tables, source control totals, empty published table.
-- sql/02_fixture.sql: 29 raw records across five tables; 6 expected order controls.
-- sql/03_baseline.sql: initial fault diagnostics and per-order reconciliation.
-- sql/04_record_validation.sql: snapshot row-level validation, decisions and accepted staging views.
-- run.py: deterministic runner and smoke assertions.
-- test_validation.py: six independent fixture and edge-case test scenarios.
-- requirements.txt: pinned DuckDB dependency.
+Output directories must be new; results are never overwritten.
 
-## Data contract / initial assumptions
-- One raw row per ingestion occurrence; ingest_id is unique within each table.
-  The business identifiers may repeat or be invalid in raw data.
-- Customer grain: customer_id; order grain: order_id; item grain: line_id;
-  payment grain: payment_id; refund grain: refund_id.
-- An order can have multiple items and payments. A payment can have multiple
-  refunds. The business domain is simplified: USD only, no tax, shipping fees,
-  discounts, chargebacks, FX conversion or partial capture state transitions.
-- Prices and amounts in integer cents, not floats. Gross order value is
-  sum(quantity * unit_price_cents). Paid and refunded amounts are distinct
-  measures, not revenue recognition. A NULL input makes the corresponding
-  amount unknown; an absent child collection contributes zero, with cardinality
-  separately checked against the controls.
-- Event IDs alone do not prove exact duplicates; compare the business payload.
-  Conflicting orders have no trustworthy source version in this fixture.
-- The raw schema admits typed semantic failures, not arbitrary unparseable JSON.
-  Raw type coercion and schema version handling are deferred.
-- The fixture's source control totals are independently specified clean totals.
-  In a real system these must come from a trustworthy independently reconciled
-  source, not the same corrupted landing tables.
+### Use your actual Phase 1 project
 
-## Fault catalogue
-| Record | Injected condition | Expected observation |
-|---|---|---|
-| Order 1001 | Exact repeated order | Repeated order ID, totals can still match |
-| Order 1002 | Conflicting customer on same order | Repeated order ID; amount unknown |
-| Line 503 | Missing price | Gross unknown instead of zero |
-| Line 507 | Negative quantity and orphan order | Two findings for one record |
-| Payment 704 | Repeated payment | Order 1003 paid +$30 |
-| Order 1005 | Missing payment | Paid -$20 |
-| Payment 707 | Orphan order | Orphan finding |
-| Refund 902 | Refund exceeds payment | Order 1004 refunded +$40 |
-| Refund 903 | Missing payment parent | Orphan finding |
-| Order 1006 | Uncorrupted control | MATCH |
+Use the path containing the trusted original schema, validation and
+reconciliation scripts (01_schema.sql, 04_record_validation.sql,
+05_reconciliation.sql). The add-on executes them in a fresh in-memory DB and
+tests their known M1.2/1.3 interfaces. If your local schema has changed, adapt
+the benchmark fixture loader and independent expectations to that schema;
+do not silently disable checks. The benchmark does not modify your SQL files.
 
-The first two SQL views are diagnostic previews, not a complete fault classifier:
-they do not distinguish exact duplicate rows from conflicting payloads, detect
-all possible rules, test every unexpected business key, quarantine records, or
-publish data. They can report multiple findings per entity. Reconciliation
-starts from known source controls; unexpected orders must later be checked with
-anti-joins or full outer reconciliation. The refund diagnostic is per-record,
-not cumulative across all refunds. The published table is intentionally empty.
+```sh
+python benchmark.py --engine duckdb --sql-dir ../phase1_sql_reliability/sql --orders 20 100 --fault-rates 0 0.25 --repetitions 3 --warmups 0 --plans --out actual_project_smoke
+```
 
-## Review before moving to Milestone 1.2
-1. Why does the raw table enforce ingest_id uniqueness but not order_id?
-2. Why is a NULL price different from a zero price?
-3. Order 1001 has 2 item rows and 2 payment rows. What goes wrong if you join
-   items and payments directly before aggregating? What happens if you also
-   join the duplicated raw order rows?
-4. Why does order 1001 fail reconciliation even when all financial totals match?
-5. How can you distinguish identical payload retries from conflicting duplicates?
+Pass only trusted SELECT/view definition scripts: SQL may contain arbitrary
+statements. The temporary-table strategy expects ordinary CREATE VIEW
+definitions in topological order and transforms them into CREATE TEMP TABLE AS.
+It must not be used indiscriminately on mutable/live inputs or DDL with
+external side effects. Every measurement starts from frozen input and a fresh
+in-memory database in its own worker.
 
-## Milestone 1.2 — Row-level classification
+## Compared strategies
 
-All 29 raw fixture records are accounted for, with 19 accepted, 2 suppressed,
-and 8 quarantined. The 8 quarantined records have 11 rule findings. A finding
-is a rule violation, not a record count.
+| Strategy | How it works |
+|---|---|
+| views | Original-style nested SQL views; dependent queries may re-evaluate upstream validation and joins. |
+| materialized | Same SQL definitions, evaluated once as temporary tables in dependency order; reusable intermediate results. |
 
-### Policy
-- Payload fields are compared individually, excluding ingestion metadata.
-  We use DENSE_RANK to count distinct variants per business ID, ROW_NUMBER to
-  choose the first identical occurrence, and FIRST_VALUE to identify it.
-  The tie-breaker is ingested_at followed by ingest_id. This is snapshot
-  determinism, not evidence of persistent cross-batch idempotency.
-- A conflicting business ID without a reliable source version is ambiguous:
-  quarantine all its occurrences instead of assuming the newest is correct.
-- Invalid copies are quarantined even when their payload is identical.
-- Local rules cover positive identifiers, nonblank customer names, allowed
-  order statuses (PAID/PENDING/CANCELLED), USD, presence of order timestamps,
-  positive quantity, nonnegative price, and positive payments/refunds.
-- Children must reference eligible parent records; distinguish not found from
-  not accepted. Customer conflicts can block orders, items, payments and
-  refunds downstream.
-- Cumulative refunds are evaluated after counting each locally eligible
-  refund payload once. If the total exceeds an eligible payment, all its
-  refund occurrences are quarantined; no arbitrary partial refund selection.
-- A decision is keyed by (entity, ingest_id). Rule reasons live in a separate
-  one-to-many view. A suppressed record links to the accepted canonical row.
-  Quarantined rows retain their original raw record; no deletes or publishing.
+Both strategies perform the same row-level classification and per-order
+reconciliation. They fetch four identical logical outputs: full record
+decisions (including canonical IDs), individual rule findings, per-order
+reconciliation and aggregate readiness. The materialized preparation builds
+all the intermediate views as tables, including some not directly fetched.
+Their build time is included. This is an intentional comparison of a
+multi-output snapshot workload, not a claim about isolated single-query
+performance. Additional temporary storage and rebuilds on changed input are
+tradeoffs of materialization. Do not use stale tables as live publication gates.
 
-### Tests
-Run the dedicated suite to verify the original fixture, timestamp ties and
-reverse insertion order, invalid duplicate retries, parent failure cascade,
-cumulative refunds (including retransmissions), NULL/zero boundary cases,
-and empty input. Tests assert exact expected states/findings and accountability.
+## Workload and correctness
 
-### Boundaries
-The results are snapshot SQL views, not an immutable audit log or physical DLQ.
-Rules are for the simplified typed fixture only. No lifecycle/state-transition
-verification, numeric overflow limits, cutoff/freshness policies, schema
-drift, real source completeness, or performance comparison are implemented.
-A matched or accepted row is not authorization to publish; missing payment
-1005 illustrates a batch-level completeness fault with no malformed payment row.
-Do not assume filtering quarantined rows restores true revenue. The actual
-source totals still require reconciliation. SQLite is tested; DuckDB remains
-unverified and is the intended analytical engine. SQLite's permissive types
-mean this fallback does not establish strict DuckDB type enforcement. Input
-timestamps use consistent ISO format in the fallback.
+Each generated order has two items, two payments and one refund; one synthetic
+customer is shared by up to ten orders. Amounts are integer cents. Seeded
+selection chooses exactly round-half-up(n × requested_fault_rate) distinct
+orders; four known corruption types are assigned round-robin:
+1. Missing second payment (reconciliation fault, no phantom rejected record).
+2. NULL price (row quarantined; incomplete gross remains visible).
+3. Conflicting order payload (both order versions and dependent facts blocked).
+4. Excessive refund (per-payment and cumulative violations).
+Safe identical payment retries are added to a separate subset of clean orders;
+retry rate is measured over clean orders. Zero corruption can still include
+retries. Affected orders are not the same as corrupted raw rows.
 
-Next (M1.3): reconcile accepted staging records against independent source
-controls, account for absent and unexpected keys, quantify residual
-discrepancies, and produce an explicit publish-readiness report.
+Expected per-record dispositions, exact rule findings, per-order counts and
+financial totals and final readiness are specified at generation time, without
+querying either implementation. Both implementations must exactly match
+these expectations and each other before their results count. The suite
+covers clean, all-fault, mixed, retry, deterministic and falsified output cases.
+This is not proof of general production fault detection beyond the defined
+synthetic rules and earlier regression suite.
 
+## Measurements and output
 
-## Included M1.3 reference / M1.4 handoff
+- generation_s: Python fixture creation (separate).
+- load_s: schema + inserts + transaction commit (separate; row-by-row
+  executable fixture loading, not optimized bulk ingest).
+- prepare_s: SQL views creation or complete temporary table materialization.
+- query_s: execute and fully fetch the four result sets.
+- processing_s = prepare_s + query_s; throughput = raw records / processing_s.
+- load_and_processing_s = load_s + processing_s.
+- peak_rss_before_processing_mib / peak_rss_through_processing_mib: whole
+  process high-water mark including Python generator, input loading and native
+  DB allocations; **not** SQL allocation delta, and not available on all OSes.
+- correctness oracle comparison, fingerprint hashing and EXPLAIN happen
+  outside the processing timer. RSS is captured before hashing/plan collection.
 
-This separate starter does not incorporate your local M1.3 changes.
-- sql/05_reconciliation.sql: accepted-stage reconciliation, per-order flags,
-  source-controlled and unexpected aggregates, and diagnostics for readiness.
-- test_reconciliation.py: 10 tests covering the original fixture, clean and
-  empty paths, missing/unexpected keys, count mismatch, offsetting discrepancies,
-  join fan-out, safe retry, orphan, determinism and no publishing.
-- .github/workflows/ci.yml: proposed read-only GitHub Actions matrix for both engines.
-  No hosted run or branch protection has been configured or verified.
-- milestone_1_3_requirements_and_ci.md: original specification.
-- milestone_1_4_requirements.md: incremental processing/recovery specification,
-  sequential scenario, 18 independent test requirements, CI extension and review.
+Each pair uses the same seed, input and SQL fingerprint; execution order
+alternates across repetitions. Fresh subprocesses distinguish worker memory
+and avoid accumulating previous trials. The optional discarded warmups are
+separate processes, not warm-cache repetitions. Keep comparisons at matching
+data size, engine, thread count and output contract.
 
-Known fixture: three orders match, one missing, two mismatched, none unexpected;
-net collected delta = -9000 cents; readiness BLOCKED. Both existing and added
-test suites pass on SQLite; DuckDB is not installed in this environment and
-execution on it is unverified. SQL is a correctness reference, not optimized
-for large input. Matching aggregate metrics alone do not prove child identity
-or business completeness absent trustworthy controls. M1.4 code is not yet
-implemented; the requirements describe the next milestone.
+```text
+local_smoke_results/
+  metadata.json
+  trials.csv
+  summary.csv
+  plans/
+```
 
-## Milestone 1.5 publication reference (new)
+The EXPLAIN files show the final reconciliation read strategy; they do not
+profile each temporary table's build operators. Use DuckDB EXPLAIN ANALYZE
+outside timing runs for operator-level plans of the SELECT bodies of costly
+materialization stages. Latency summary is median/min/max; do not infer robust
+confidence intervals or p95 from three trials.
 
-Run `python test_publication.py --engine sqlite` to exercise the file-backed
-reference; omit the engine flag for intended DuckDB. See
-`milestone_1_5_requirements.md` for the complete scope and learning sequence.
+## Actual verified local results
 
-- `sql/06_publication_schema.sql`: sealed candidates, DLQ, replay request queue,
-  history and head.
-- `publication.py`: capture, fail-closed publish, explicit restore and request
-  replay methods, with transaction boundaries.
-- `test_publication.py`: file-backed database tests, abrupt process crash,
-  concurrent-reader checks, stale input/head, replay request and restoration.
-- Updated CI includes these tests; no hosted run has been performed.
+| Orders | Raw records | Affected orders | Views median | Materialized median |
+|---:|---:|---:|---:|---:|
+| 20 | 124 | 0 | 1.4333 s | 0.00501 s |
+| 20 | 123 | 5 | 1.6928 s | 0.00459 s |
+| 100 | 620 | 0 | 5.4495 s | 0.01271 s |
+| 100 | 617 | 25 | 4.7409 s | 0.01307 s |
 
-This is a snapshot publication reference built on M1.3, not an implementation
-of M1.4. The user's local incremental driver is not included. The 1.4-to-1.5
-snapshot interface and actual corrected-event replay still require integration.
-The reference treats the single database as trusted and single-writer, uses
-strict zero-quarantine readiness, and computes a full-input digest in memory;
-benchmark overhead later. No production deployment or security hardening.
+24 measured trials (four cases × two strategies × three repetitions), all
+passed independent correctness assertions and paired/repetition output hash
+checks. Five dedicated benchmark tests passed on SQLite 3.55.0. On this small
+smoke workload, repeated nested view expansion was much slower than computing
+intermediates once. Inspect plans and raw trial evidence. The results are
+from a shared execution environment, on small synthetic snapshots, with
+Python 3.12.16 and single-threaded SQLite; other test activity overlapped.
+They are not a production, DuckDB, or full M1.4/M1.5 end-to-end speed claim.
+See the machine-readable trial log and metadata for exact timings.
+
+## CI and release
+
+The included .github/workflows/benchmark.yml assumes the add-on is at repo
+root; if copied into a benchmark subdirectory, set working-directory and
+artifact path accordingly, and keep the original CI workflow. It runs
+correctness tests and a small benchmark on both engines, then retains trial
+CSVs and plans. Do not make shared-runner absolute time thresholds required CI
+checks. Hosted CI was not run here. Merge into your own repo only after review.
+
+## Remaining sign-off work
+
+1. Verify DuckDB on your own actual Phase 1 implementation.
+2. Connect and test the local M1.4 incremental and M1.5 publication boundary.
+3. Run larger reproducible benchmarks; record CPU/memory limits, version,
+   threads, workload distributions and trial variation.
+4. Add real ingestion/write, durable DLQ, publication, restart and replay timing
+   separately (this benchmark measures snapshot validation/reconciliation only).
+5. Verify prior regression tests, CI and real deployment/release approvals.
+6. Review Phase 1 design and results independently before publishing portfolio
+   claims. Use the verified SQL baseline when developing the PyArrow gate in
+   Phase 2; do not claim 500,000 rows/sec or <15% overhead before measurement.
