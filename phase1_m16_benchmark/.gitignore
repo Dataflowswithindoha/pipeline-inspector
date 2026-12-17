@@ -1,8 +1,0 @@
-__pycache__/
-*.py[cod]
-.venv/
-benchmark_results/
-ci_results/
-*.duckdb
-*.sqlite
-.env
