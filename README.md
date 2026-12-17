@@ -1,166 +1,185 @@
-# SQL Reliability Engineering — Milestone 1.6
-## Performance optimization and benchmarking add-on
+# Pipeline Inspector
 
-This is a standalone benchmark add-on for the Phase 1 project. It includes
-reconstructed M1.1–1.3 schema/decision/reconciliation SQL, an independently
-specified deterministic workload and two equivalent execution strategies.
-Previous workspace source files were removed by automated maintenance; the
-bundled SQL is a reconstruction of the earlier conversation's interfaces, not
-a byte-for-byte recovered M1.5 archive. It does not replace your local project.
-Benchmark your actual saved source using `--sql-dir` as shown below.
+**A SQL-first data reliability framework for detecting silent data failures,
+reconciling business metrics, and controlling analytical data publication.**
+
+Pipeline Inspector explores a common production data engineering problem: a
+pipeline can execute successfully while its output is incomplete, duplicated,
+or semantically incorrect. It uses an e-commerce order-to-cash workload to
+demonstrate how unreliable data can be identified and prevented from replacing
+the last known good analytical snapshot.
+
+> **Project status:** Engineering preview. Snapshot validation, reconciliation,
+> quarantine and transactional publication are implemented as reference
+> components. SQLite reference tests and small benchmark trials are verified;
+> DuckDB execution, hosted CI, and integration with a durable incremental
+> ingestion driver require verification.
+
+## What it does
+
+| Failure mode | Reliability mechanism |
+|---|---|
+| Identical retries | Deterministic duplicate suppression with canonical record IDs |
+| Conflicting business records | Quarantine ambiguous payloads and affected dependencies |
+| Invalid prices, payments or refunds | Semantic rules and record-level findings |
+| Missing transactions | Independent source-to-target count and amount reconciliation |
+| Incomplete or invalid batches | Fail-closed publication readiness |
+| Interrupted publication | Atomic transactions and retention of the last good version |
+| Repeated SQL evaluation | Correctness-preserving comparison of views and materialized tables |
+
+## Architecture
+
+```mermaid
+flowchart TD
+  A[Raw data snapshot] --> B[Semantic validation and duplicate classification]
+  B --> C[Accepted staging records]
+  B --> D[Quarantine and rule findings]
+  C --> E[Source-to-target reconciliation]
+  F[Independent source controls] --> E
+  D --> G[Publication readiness gate]
+  E --> G
+  G -->|READY| H[Atomic versioned publication]
+  G -->|BLOCKED| I[Preserve last known good snapshot]
+  D --> J[Auditable replay request]
+```
+
+The publication reference captures a coherent input snapshot, checks its
+identity at publication time, persists rejected records and reasons, and
+updates history, the current projection, and the active version in one
+database transaction. Actual corrected-event replay from a source-aware
+incremental driver remains an integration requirement.
+
+## Reproducible demonstration
+
+The synthetic order-to-cash fixture includes conflicting orders, missing
+prices, duplicated payments, missing payments, excessive refunds and orphan
+records.
+
+| Record accounting | Count |
+|---|---:|
+| Raw records | 29 |
+| Accepted | 19 |
+| Suppressed retries | 2 |
+| Quarantined | 8 |
+| Unaccounted | 0 |
+
+Even after filtering invalid data, the accepted staging snapshot does not
+match its independent controls:
+
+| Business measure | Expected | Accepted | Difference |
+|---|---:|---:|---:|
+| Gross order value | $310 | $235 | −$75 |
+| Paid | $310 | $215 | −$95 |
+| Refunded | $15 | $10 | −$5 |
+| Net cash collected | $295 | $205 | −$90 |
+
+**Result: BLOCKED.** Removing corrupt rows does not establish business
+completeness. Net cash collected (paid less refunds) is not recognized
+revenue. Values above are from the deterministic synthetic fixture, not a
+customer dataset or real financial loss.
 
 ## Quick start
 
-Extract the archive and open a terminal in the extracted directory.
+Requirements: Python 3.12 recommended. DuckDB is the intended analytical
+engine; use the SQLite fallback to reproduce the reference verification without
+installing third-party packages.
 
-```sh
-python -m pip install -r requirements.txt
-python test_benchmark.py
-python benchmark.py --engine duckdb --orders 20 100 --fault-rates 0 0.25 --repetitions 3 --warmups 0 --plans --out duckdb_smoke
-```
-
-DuckDB 1.4.3 is the intended analytical engine; it was not available in the
-creation environment. To reproduce the locally verified smoke benchmark using
-only the Python standard library:
-
-```sh
+```bash
+git clone https://github.com/Dataflowswithindoha/pipeline-inspector-v01.git
+cd pipeline-inspector-v01
+python run.py --engine sqlite
+python test_validation.py --engine sqlite
+python test_reconciliation.py --engine sqlite
+python test_publication.py --engine sqlite
 python test_benchmark.py --engine sqlite
-python benchmark.py --engine sqlite --orders 20 100 --fault-rates 0 0.25 --retry-rate 0.1 --seed 20261217 --repetitions 3 --warmups 0 --plans --out sqlite_smoke
 ```
 
-Output directories must be new; results are never overwritten.
+For the intended DuckDB engine, install the pinned dependency and run the same
+commands with `--engine duckdb`:
 
-### Use your actual Phase 1 project
-
-Use the path containing the trusted original schema, validation and
-reconciliation scripts (01_schema.sql, 04_record_validation.sql,
-05_reconciliation.sql). The add-on executes them in a fresh in-memory DB and
-tests their known M1.2/1.3 interfaces. If your local schema has changed, adapt
-the benchmark fixture loader and independent expectations to that schema;
-do not silently disable checks. The benchmark does not modify your SQL files.
-
-```sh
-python benchmark.py --engine duckdb --sql-dir ../phase1_sql_reliability/sql --orders 20 100 --fault-rates 0 0.25 --repetitions 3 --warmups 0 --plans --out actual_project_smoke
+```bash
+python -m pip install -r requirements.txt
+python run.py --engine duckdb
 ```
 
-Pass only trusted SELECT/view definition scripts: SQL may contain arbitrary
-statements. The temporary-table strategy expects ordinary CREATE VIEW
-definitions in topological order and transforms them into CREATE TEMP TABLE AS.
-It must not be used indiscriminately on mutable/live inputs or DDL with
-external side effects. Every measurement starts from frozen input and a fresh
-in-memory database in its own worker.
+See [publication.py](publication.py) and
+[test_publication.py](test_publication.py) for the file-backed publication,
+rollback, restore, stale-snapshot and reader-consistency examples.
 
-## Compared strategies
+## Performance engineering
 
-| Strategy | How it works |
-|---|---|
-| views | Original-style nested SQL views; dependent queries may re-evaluate upstream validation and joins. |
-| materialized | Same SQL definitions, evaluated once as temporary tables in dependency order; reusable intermediate results. |
+The benchmark compares nested SQL views with materialized intermediate
+tables on a fixed synthetic snapshot. Both strategies must return exactly
+the same record decisions, findings, reconciliation and readiness results
+as an independently generated oracle.
 
-Both strategies perform the same row-level classification and per-order
-reconciliation. They fetch four identical logical outputs: full record
-decisions (including canonical IDs), individual rule findings, per-order
-reconciliation and aggregate readiness. The materialized preparation builds
-all the intermediate views as tables, including some not directly fetched.
-Their build time is included. This is an intentional comparison of a
-multi-output snapshot workload, not a claim about isolated single-query
-performance. Additional temporary storage and rebuilds on changed input are
-tradeoffs of materialization. Do not use stale tables as live publication gates.
-
-## Workload and correctness
-
-Each generated order has two items, two payments and one refund; one synthetic
-customer is shared by up to ten orders. Amounts are integer cents. Seeded
-selection chooses exactly round-half-up(n × requested_fault_rate) distinct
-orders; four known corruption types are assigned round-robin:
-1. Missing second payment (reconciliation fault, no phantom rejected record).
-2. NULL price (row quarantined; incomplete gross remains visible).
-3. Conflicting order payload (both order versions and dependent facts blocked).
-4. Excessive refund (per-payment and cumulative violations).
-Safe identical payment retries are added to a separate subset of clean orders;
-retry rate is measured over clean orders. Zero corruption can still include
-retries. Affected orders are not the same as corrupted raw rows.
-
-Expected per-record dispositions, exact rule findings, per-order counts and
-financial totals and final readiness are specified at generation time, without
-querying either implementation. Both implementations must exactly match
-these expectations and each other before their results count. The suite
-covers clean, all-fault, mixed, retry, deterministic and falsified output cases.
-This is not proof of general production fault detection beyond the defined
-synthetic rules and earlier regression suite.
-
-## Measurements and output
-
-- generation_s: Python fixture creation (separate).
-- load_s: schema + inserts + transaction commit (separate; row-by-row
-  executable fixture loading, not optimized bulk ingest).
-- prepare_s: SQL views creation or complete temporary table materialization.
-- query_s: execute and fully fetch the four result sets.
-- processing_s = prepare_s + query_s; throughput = raw records / processing_s.
-- load_and_processing_s = load_s + processing_s.
-- peak_rss_before_processing_mib / peak_rss_through_processing_mib: whole
-  process high-water mark including Python generator, input loading and native
-  DB allocations; **not** SQL allocation delta, and not available on all OSes.
-- correctness oracle comparison, fingerprint hashing and EXPLAIN happen
-  outside the processing timer. RSS is captured before hashing/plan collection.
-
-Each pair uses the same seed, input and SQL fingerprint; execution order
-alternates across repetitions. Fresh subprocesses distinguish worker memory
-and avoid accumulating previous trials. The optional discarded warmups are
-separate processes, not warm-cache repetitions. Keep comparisons at matching
-data size, engine, thread count and output contract.
-
-```text
-local_smoke_results/
-  metadata.json
-  trials.csv
-  summary.csv
-  plans/
-```
-
-The EXPLAIN files show the final reconciliation read strategy; they do not
-profile each temporary table's build operators. Use DuckDB EXPLAIN ANALYZE
-outside timing runs for operator-level plans of the SELECT bodies of costly
-materialization stages. Latency summary is median/min/max; do not infer robust
-confidence intervals or p95 from three trials.
-
-## Actual verified local results
-
-| Orders | Raw records | Affected orders | Views median | Materialized median |
+| Orders | Raw rows | Affected orders | Views median | Materialized median |
 |---:|---:|---:|---:|---:|
-| 20 | 124 | 0 | 1.4333 s | 0.00501 s |
-| 20 | 123 | 5 | 1.6928 s | 0.00459 s |
-| 100 | 620 | 0 | 5.4495 s | 0.01271 s |
-| 100 | 617 | 25 | 4.7409 s | 0.01307 s |
+| 20 | 124 | 0 | 1.433 s | 0.0050 s |
+| 20 | 123 | 5 | 1.693 s | 0.0046 s |
+| 100 | 620 | 0 | 5.450 s | 0.0127 s |
+| 100 | 617 | 25 | 4.741 s | 0.0131 s |
 
-24 measured trials (four cases × two strategies × three repetitions), all
-passed independent correctness assertions and paired/repetition output hash
-checks. Five dedicated benchmark tests passed on SQLite 3.55.0. On this small
-smoke workload, repeated nested view expansion was much slower than computing
-intermediates once. Inspect plans and raw trial evidence. The results are
-from a shared execution environment, on small synthetic snapshots, with
-Python 3.12.16 and single-threaded SQLite; other test activity overlapped.
-They are not a production, DuckDB, or full M1.4/M1.5 end-to-end speed claim.
-See the machine-readable trial log and metadata for exact timings.
+These are **small SQLite 3.55.0 smoke benchmarks**, three measured repetitions
+per case and strategy, based on the bundled reference SQL. Timings include
+view/table preparation and fetching four result sets; generation and input
+loading are reported separately. They do not establish DuckDB, production-scale
+or end-to-end pipeline performance.
 
-## CI and release
+[Benchmark summary](local_smoke_results/summary.csv) ·
+[Raw trials](local_smoke_results/trials.csv) ·
+[Run metadata](local_smoke_results/metadata.json) ·
+[Execution plans](local_smoke_results/plans/)
 
-The included .github/workflows/benchmark.yml assumes the add-on is at repo
-root; if copied into a benchmark subdirectory, set working-directory and
-artifact path accordingly, and keep the original CI workflow. It runs
-correctness tests and a small benchmark on both engines, then retains trial
-CSVs and plans. Do not make shared-runner absolute time thresholds required CI
-checks. Hosted CI was not run here. Merge into your own repo only after review.
+Try the benchmark on the repository's primary SQL scripts (adapt the fixture
+if the schema has changed):
 
-## Remaining sign-off work
+```bash
+python benchmark.py --engine sqlite --sql-dir sql --orders 20 100 --fault-rates 0 0.25 --repetitions 3 --warmups 0 --plans --out project_smoke
+```
 
-1. Verify DuckDB on your own actual Phase 1 implementation.
-2. Connect and test the local M1.4 incremental and M1.5 publication boundary.
-3. Run larger reproducible benchmarks; record CPU/memory limits, version,
-   threads, workload distributions and trial variation.
-4. Add real ingestion/write, durable DLQ, publication, restart and replay timing
-   separately (this benchmark measures snapshot validation/reconciliation only).
-5. Verify prior regression tests, CI and real deployment/release approvals.
-6. Review Phase 1 design and results independently before publishing portfolio
-   claims. Use the verified SQL baseline when developing the PyArrow gate in
-   Phase 2; do not claim 500,000 rows/sec or <15% overhead before measurement.
+Omit `--sql-dir sql` to benchmark the bundled reconstructed reference in
+`reference_sql/`. Use a new output directory for each run.
+
+## Verification and repository map
+
+Previous reference verification: **28 validation/reconciliation/publication
+tests passed** and **5 benchmark tests passed** on SQLite; **24 measured
+benchmark trials** matched their independent expected outputs. These are
+historical reference results, not a claim that the current main branch or
+hosted CI has been rerun.
+
+[Reference verification log](verification_results.txt) ·
+[Benchmark test log](test_results.txt) ·
+[GitHub Actions](https://github.com/Dataflowswithindoha/pipeline-inspector-v01/actions)
+
+| Path | Purpose |
+|---|---|
+| [sql/](sql/) | Relational schema, fixtures, validation and reconciliation |
+| [publication.py](publication.py) | Transactional publication and quarantine reference |
+| [run.py](run.py) | Deterministic fixture runner |
+| [benchmark.py](benchmark.py) | Fault-injection and SQL comparison harness |
+| [reference_sql/](reference_sql/) | Self-contained benchmark reference |
+| [local_smoke_results/](local_smoke_results/) | Measured benchmark artifacts |
+| [.github/workflows/](.github/workflows/) | Test and benchmark workflow definitions |
+
+## Roadmap and limitations
+
+- Verify the complete project on DuckDB and its hosted CI matrix.
+- Integrate a version-aware incremental ingestion driver and durable
+  replay execution with the publication gate.
+- Expand workload sizes and add end-to-end ingest, DLQ, recovery and
+  publication benchmarks.
+- Develop a configurable Python/PyArrow contract gate and compare against
+  the SQL correctness reference.
+- Evaluate integration patterns for existing ingestion and transformation tools.
+
+This is a single-writer reference implementation using synthetic data, not a
+production service. Real deployments require source authenticity and cutoff
+guarantees, access controls, privacy and retention policies, concurrency
+validation, and operational recovery procedures.
+
+---
+
+Maintained by **Indoha Clovis** · Data engineering and pipeline reliability.
+
