@@ -27,3 +27,5 @@ jobs:
         run: python test_validation.py --engine ${{ matrix.engine }}
       - name: Reconciliation
         run: python test_reconciliation.py --engine ${{ matrix.engine }}
+      - name: File-backed transactional publication
+        run: python test_publication.py --engine ${{ matrix.engine }}

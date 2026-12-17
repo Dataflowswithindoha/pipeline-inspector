@@ -36,7 +36,7 @@ test_original_fixture (__main__.ValidationTests.test_original_fixture) ... ok
 test_retries_tie_break_and_invalid_retry (__main__.ValidationTests.test_retries_tie_break_and_invalid_retry) ... ok
 
 ----------------------------------------------------------------------
-Ran 6 tests in 0.484s
+Ran 6 tests in 0.678s
 
 OK
 test_clean_and_publication_unchanged (__main__.ReconciliationTests.test_clean_and_publication_unchanged) ... ok
@@ -51,6 +51,23 @@ test_repeat_queries_deterministic (__main__.ReconciliationTests.test_repeat_quer
 test_safe_retry_does_not_block (__main__.ReconciliationTests.test_safe_retry_does_not_block) ... ok
 
 ----------------------------------------------------------------------
-Ran 10 tests in 6.065s
+Ran 10 tests in 8.565s
+
+OK
+test_blocked_candidate_preserves_last_good_and_repair_history (__main__.PublicationTests.test_blocked_candidate_preserves_last_good_and_repair_history) ... ok
+test_candidate_metrics_tampering_detected (__main__.PublicationTests.test_candidate_metrics_tampering_detected) ... ok
+test_corrupted_fixture_quarantine_and_block (__main__.PublicationTests.test_corrupted_fixture_quarantine_and_block) ... ok
+test_explicit_restore_creates_a_new_version (__main__.PublicationTests.test_explicit_restore_creates_a_new_version) ... ok
+test_no_controls_no_publication (__main__.PublicationTests.test_no_controls_no_publication) ... ok
+test_process_crash_before_commit (__main__.PublicationTests.test_process_crash_before_commit) ... ok
+test_reader_observes_coherent_old_then_new (__main__.PublicationTests.test_reader_observes_coherent_old_then_new) ... ok
+test_restore_rejects_corrupted_history (__main__.PublicationTests.test_restore_rejects_corrupted_history) ... ok
+test_stale_head_and_older_candidate (__main__.PublicationTests.test_stale_head_and_older_candidate) ... ok
+test_stale_inputs_and_identity (__main__.PublicationTests.test_stale_inputs_and_identity) ... ok
+test_success_reopen_and_retry (__main__.PublicationTests.test_success_reopen_and_retry) ... ok
+test_transaction_failure_and_reopen (__main__.PublicationTests.test_transaction_failure_and_reopen) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 12.762s
 
 OK

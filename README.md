@@ -156,3 +156,24 @@ execution on it is unverified. SQL is a correctness reference, not optimized
 for large input. Matching aggregate metrics alone do not prove child identity
 or business completeness absent trustworthy controls. M1.4 code is not yet
 implemented; the requirements describe the next milestone.
+
+## Milestone 1.5 publication reference (new)
+
+Run `python test_publication.py --engine sqlite` to exercise the file-backed
+reference; omit the engine flag for intended DuckDB. See
+`milestone_1_5_requirements.md` for the complete scope and learning sequence.
+
+- `sql/06_publication_schema.sql`: sealed candidates, DLQ, replay request queue,
+  history and head.
+- `publication.py`: capture, fail-closed publish, explicit restore and request
+  replay methods, with transaction boundaries.
+- `test_publication.py`: file-backed database tests, abrupt process crash,
+  concurrent-reader checks, stale input/head, replay request and restoration.
+- Updated CI includes these tests; no hosted run has been performed.
+
+This is a snapshot publication reference built on M1.3, not an implementation
+of M1.4. The user's local incremental driver is not included. The 1.4-to-1.5
+snapshot interface and actual corrected-event replay still require integration.
+The reference treats the single database as trusted and single-writer, uses
+strict zero-quarantine readiness, and computes a full-input digest in memory;
+benchmark overhead later. No production deployment or security hardening.
